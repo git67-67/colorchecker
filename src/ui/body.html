@@ -1,0 +1,178 @@
+<header class="top">
+  <div class="brand">
+    <span class="logo">ColorChecker</span>
+    <canvas id="strip" class="strip" aria-hidden="true"></canvas>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" data-tab="render" aria-selected="true">Render</button>
+    <button class="tab adv-only" role="tab" data-tab="sweep" aria-selected="false">Sweep</button>
+    <button class="tab adv-only" role="tab" data-tab="checks" aria-selected="false">Checks</button>
+    <button class="tab" role="tab" data-tab="data" aria-selected="false">Data</button>
+  </nav>
+  <span class="spacer"></span>
+  <button class="btn adv-only" id="btnExp" aria-expanded="false">Experiments</button>
+</header>
+
+<main class="app">
+  <aside class="panel" id="panel" aria-label="Settings">
+    <div class="slots" role="tablist" aria-label="Edit the Test or the Reference">
+      <button class="slot" role="tab" data-slot="A" aria-selected="true"><i></i>Test</button>
+      <button class="slot" role="tab" data-slot="B" aria-selected="false"><i></i>Reference</button>
+      <span class="grow"></span>
+      <button class="btn sm" id="btnCopy" title="Copy every setting of the Test into the Reference">Test → Ref</button>
+      <button class="btn sm" id="btnSwap" title="Swap Test and Reference">Swap</button>
+    </div>
+    <div class="summary" id="summary"></div>
+    <div id="controls"></div>
+  </aside>
+
+  <section class="work" id="work">
+    <div id="loading" class="loading">Loading spectral data…</div>
+
+    <!-- Render -->
+    <div id="tab-render" class="tabpane" hidden>
+      <div class="toolbar" style="margin-bottom:12px">
+        <div class="grp"><span class="lab">Chart or scene</span><select id="sceneSel" aria-label="Colour chart or scene"></select></div>
+        <div class="grp"><span class="lab">View</span>
+          <div class="seg" id="viewSeg" role="group" aria-label="View mode">
+            <button data-v="psplit" aria-pressed="true">Patch split</button><button data-v="split" aria-pressed="false">Side by side</button><button data-v="swipe" aria-pressed="false">Swipe</button><button data-v="A" aria-pressed="false">Test</button><button data-v="B" aria-pressed="false">Reference</button><button data-v="diff" aria-pressed="false">Shift</button>
+          </div></div>
+        <div class="grp" id="splitGrp" hidden><span class="lab">Split</span>
+          <div class="seg" id="splitSeg" role="group" aria-label="How each patch is split">
+            <button data-d="v" aria-pressed="true">Left | right</button><button data-d="d" aria-pressed="false">Diagonal</button>
+          </div></div>
+        <div class="grp" id="shiftGrp" hidden><span class="lab">Show</span>
+          <div class="seg" id="shiftSeg" role="group" aria-label="What the shift view shows">
+            <button data-m="amp" aria-pressed="true" title="The Reference with the shift multiplied: false colour that exaggerates how the light moves colours">Exaggerated</button><button data-m="de" aria-pressed="false">ΔE00</button><button data-m="dL" aria-pressed="false" title="Lighter or darker">Brightness</button><button data-m="dC" aria-pressed="false" title="More or less saturated">Saturation</button><button data-m="dh" aria-pressed="false" title="Hue rotation">Hue</button><button data-m="dir" aria-pressed="false" title="Colour-coded direction of the shift">Direction</button><button data-m="vec" aria-pressed="false" title="Arrows: complete shift vector">Arrows</button>
+          </div></div>
+        <div class="grp" id="kGrp"><span class="lab">Amplify</span><input type="range" id="shiftK" min="1" max="12" step="1" value="4" aria-label="Amplification of the shift" style="width:110px"><span class="mono" id="shiftKv" style="min-width:2.4em">×4</span></div>
+        <div class="grp adv-only"><span class="lab">Surround</span>
+          <div class="seg" id="surSeg" role="group" aria-label="Stage surround">
+            <button data-s="grey" aria-pressed="true">Grey</button><button data-s="black" aria-pressed="false">Black</button><button data-s="white" aria-pressed="false">White</button>
+          </div></div>
+        <div class="grp adv-only"><label class="check"><input type="checkbox" id="chkGamut"> Gamut warning</label></div>
+        <span style="flex:1"></span>
+        <button class="btn sm" id="btnSavePng">Save PNG</button>
+        <button class="btn sm adv-only" id="btnSaveCfg">Save settings</button>
+        <button class="btn sm" id="btnReset">Reset</button>
+      </div>
+      <div class="stage" id="stage">
+        <div class="stage-views" id="views"></div>
+        <div id="diffLegend" hidden></div>
+      </div>
+      <div class="below" style="margin-top:14px">
+        <div class="box" id="inspBox">
+          <h3>Pixel inspector <span style="margin-left:auto;font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-3)" id="inspPos"></span></h3>
+          <div class="pad"><div class="insp" id="insp"></div></div>
+        </div>
+        <div class="box">
+          <div class="ptabrow">
+            <div class="ptabs" role="tablist" id="ptabs">
+              <button class="ptab" role="tab" data-p="spectra" aria-selected="true">Spectra</button>
+              <button class="ptab" role="tab" data-p="chroma" aria-selected="false">Chromaticity</button>
+              <button class="ptab" role="tab" data-p="vectors" aria-selected="false">Colour shifts</button>
+              <button class="ptab" role="tab" data-p="patches" aria-selected="false">Test vs Reference</button>
+              <button class="ptab" role="tab" data-p="pipe" aria-selected="false">Pipeline</button>
+            </div>
+            <button class="btn sm expand" id="btnExpand" title="Open this diagram in a large window with more options">⤢ Enlarge</button>
+          </div>
+          <div class="plotbox" id="plotbox"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sweep -->
+    <div id="tab-sweep" class="tabpane" hidden>
+      <div class="toolbar" style="margin-bottom:6px">
+        <div class="grp"><span class="lab">Compare along</span><select id="sweepSel" aria-label="Sweep parameter"></select></div>
+        <div class="grp"><span class="lab">Base</span><span class="mono" id="sweepBase" style="color:var(--ink-2)"></span></div>
+      </div>
+      <p class="hint" style="color:var(--ink-3);margin:0 0 12px;max-width:80ch" id="sweepHelp"></p>
+      <div class="sweep-grid" id="sweepGrid"></div>
+    </div>
+
+    <!-- Checks -->
+    <div id="tab-checks" class="tabpane" hidden>
+      <div class="box"><h3>Test 1 · Neutral surface <button class="btn sm" id="btnRunChecks" style="margin-left:auto">Run again</button></h3>
+        <div class="pad scroll-x" id="chk1"></div></div>
+      <div class="box" style="margin-top:14px"><h3>Test 4 · Camera pipeline stages</h3>
+        <div class="pad"><p class="hint" style="margin:0 0 10px;color:var(--ink-3);max-width:80ch" id="chk4help"></p><div class="stages" id="chk4"></div></div></div>
+      <div class="box" style="margin-top:14px"><h3>Camera metamerism · 24 ColorChecker patches, ΔE00 against the human observer</h3>
+        <div class="pad scroll-x" id="chkCam"></div></div>
+      <div class="box" style="margin-top:14px"><h3>Test 5 · Display rendering</h3>
+        <div class="pad scroll-x" id="chk5"></div></div>
+      <div class="box" style="margin-top:14px"><h3>Tests 2 and 3 · Illuminant and adaptation comparison</h3>
+        <div class="pad"><p class="hint" style="margin:0 0 8px;color:var(--ink-3)">These are image comparisons, so they live in Sweep. Each button opens it with the right axis.</p>
+          <div class="row" style="flex-wrap:wrap"><button class="btn" data-sweep="illum">Illuminants (D65, A, measured)</button><button class="btn" data-sweep="cat">Adaptation methods</button><button class="btn" data-sweep="D">Degree of adaptation</button></div></div></div>
+    </div>
+
+    <!-- Data -->
+    <div id="tab-data" class="tabpane" hidden>
+      <div class="cards">
+        <div class="box"><h3>Your hyperspectral image</h3><div class="pad"><div class="drop">
+          <div class="hint" style="color:var(--ink-3)">NumPy <span class="mono">.npy</span> with shape (height, width, bands), or an ENVI pair (<span class="mono">.hdr</span> plus its data file). Reflectance values, 0 to 1.</div>
+          <input type="file" id="fileCube" multiple accept=".npy,.hdr,.raw,.img,.bin,.dat,.bsq,.bil,.bip">
+          <div class="row"><div class="ctl" style="flex:1"><label for="cubeWl0">Start (nm)</label><input type="number" id="cubeWl0" value="400" style="width:100%"></div>
+            <div class="ctl" style="flex:1"><label for="cubeStep">Step (nm)</label><input type="number" id="cubeStep" value="10" style="width:100%"></div>
+            <div class="ctl" style="flex:1"><label for="cubeScale">Scale</label><input type="number" id="cubeScale" value="1" step="any" style="width:100%"></div></div>
+          <div class="ctl"><label for="cubeLayout">Array layout (.npy)</label><select id="cubeLayout"><option value="hwb">height × width × bands</option><option value="bhw">bands × height × width</option></select></div>
+          <div class="hint" style="color:var(--ink-3)">ENVI headers carry their own wavelengths and layout; these fields apply to .npy.</div>
+          <div class="status" id="cubeStatus"></div></div></div></div>
+        <div class="box wide"><h3>Light spectra (LEDs and others)</h3><div class="pad"><div class="drop">
+          <div class="hint" style="color:var(--ink-3)">Drop or choose files. Understood: hcri.io and Spectrum Lab raw CSV (<span class="mono"># key,value</span> lines, then <span class="mono">Wavelength (nm), Intensity</span>), Argyll-style CSV with irregular wavelengths, any <span class="mono">wavelength, value</span> table, and hcri report CSV (metrics only, no spectrum). Several files at once are fine. The first one becomes the Test light.</div>
+          <input type="file" id="fileLights" multiple accept=".csv,.txt,.tsv,.dat,.json,.ti3,.cgats,.sp,.spd">
+          <textarea id="pasteLight" rows="3" placeholder="Or paste wavelength, intensity rows&#10;380, 0.12&#10;385, 0.18&#10;…" aria-label="Pasted spectrum"></textarea>
+          <div class="row"><button class="btn" id="btnPasteLight">Use pasted spectrum</button></div>
+          <div class="row" style="gap:12px">
+            <div class="ctl" style="flex:1"><label for="lgInterp">Between measured wavelengths</label><select id="lgInterp"><option value="linear">Linear interpolation</option><option value="pchip">Smooth (PCHIP) interpolation</option></select></div>
+            <div class="ctl" style="flex:1"><label for="lgOut">Outside the measured range</label><select id="lgOut"><option value="trend">Continue the trend to zero</option><option value="hold">Hold the edge value</option><option value="zero">Zero</option></select></div>
+          </div>
+          <div class="status" id="lightStatus" aria-live="polite"></div>
+          <div id="lightList" class="lib"></div>
+          <div id="reportBox"></div></div></div></div>
+        <div class="box wide"><h3>Colour charts, gels and filters</h3><div class="pad"><div class="drop">
+          <div class="hint" style="color:var(--ink-3)">Reflectance or transmittance spectra from your own library, arranged as a chart you can select above. Understood: one column per colour (first column wavelength), long tables such as <span class="mono">filter_id, name, wavelength_nm, transmission_percent</span> (gel libraries), JSON, and CGATS files from BabelColor or X-Rite tools. Percent values are recognised.</div>
+          <input type="file" id="fileChart" accept=".csv,.txt,.tsv,.dat,.json,.ti3,.cgats">
+          <div class="row" style="gap:12px;flex-wrap:wrap">
+            <div class="ctl" style="flex:1;min-width:140px"><label for="chKind">Spectra are</label><select id="chKind"><option value="auto">Detect</option><option value="reflectance">Reflectance (surfaces)</option><option value="transmittance">Transmittance (gels, filters)</option></select></div>
+            <div class="ctl" style="flex:1;min-width:120px"><label for="chCols">Patches per row</label><select id="chCols"><option value="auto">Automatic</option><option>4</option><option>6</option><option>8</option><option>10</option><option>12</option><option>14</option><option>16</option><option>20</option><option>24</option></select></div>
+            <div class="ctl" style="flex:1;min-width:140px"><label for="chInterp">Between wavelengths</label><select id="chInterp"><option value="linear">Linear</option><option value="pchip">Smooth (PCHIP)</option></select></div>
+            <div class="ctl" style="flex:1;min-width:140px"><label for="chOut">Outside the range</label><select id="chOut"><option value="hold">Hold the edge value</option><option value="trend">Continue the trend</option><option value="zero">Zero</option></select></div>
+          </div>
+          <div class="status" id="chartStatus" aria-live="polite"></div>
+          <div id="chartList" class="lib"></div></div></div></div>
+        <div class="box"><h3>Your camera</h3><div class="pad"><div class="drop">
+          <div class="hint" style="color:var(--ink-3)">CSV with <span class="mono">wavelength, R, G, B</span> sensitivities. Pick the convention that matches how it was measured.</div>
+          <input type="file" id="fileCam" accept=".csv,.txt,.tsv,.dat">
+          <div class="ctl"><label for="camKind">Response convention</label><select id="camKind"><option value="energy">Per unit energy (relative spectral response)</option><option value="photon">Per photon (quantum efficiency)</option></select></div>
+          <div class="status" id="camStatus"></div></div></div></div>
+        <div class="box"><h3>Saved settings</h3><div class="pad"><div class="drop">
+          <div class="hint" style="color:var(--ink-3)">Load a settings file written by "Save settings" (under Show advanced settings on the Render tab). It restores the Test, the Reference, links, scene choice and view.</div>
+          <input type="file" id="fileCfg" accept=".json,application/json">
+          <div class="status" id="cfgStatus"></div></div></div></div>
+      </div>
+      <div class="prose" id="about" style="margin-top:20px"></div>
+    </div>
+  </section>
+</main>
+
+<div class="box" id="expPop" hidden style="position:fixed;top:calc(var(--head-h) + env(safe-area-inset-top, 0px) + 6px);right:max(12px, env(safe-area-inset-right, 0px));width:min(420px, calc(100vw - 24px));z-index:40;max-height:calc(100dvh - 90px);overflow:auto;box-shadow:0 8px 30px #0005">
+  <h3>One-click experiments</h3><div class="pad"><div class="exps" id="expList"></div></div>
+</div>
+<div class="exwin" id="exwin" hidden role="dialog" aria-modal="true" aria-label="Diagram explorer">
+  <div class="exback" id="exBack"></div>
+  <div class="exbox">
+    <div class="exhead">
+      <strong>Explore</strong>
+      <div class="ptabs" id="exTabs" role="tablist" aria-label="Diagrams"></div>
+      <button class="btn sm" id="exClose" aria-label="Close the large window">Close ✕</button>
+    </div>
+    <div class="exmain">
+      <details class="exopts" id="exOpts" open><summary>Options</summary><div class="exoptbody" id="exOptBody"></div></details>
+      <div class="plotbox big" id="exPlot"></div>
+    </div>
+  </div>
+</div>
+<button class="jump" id="jump" aria-label="Jump between the image and the settings">Settings ↓</button>
+<input type="file" id="fileLightQuick" multiple hidden accept=".csv,.txt,.tsv,.dat,.json,.ti3,.cgats,.sp,.spd" aria-label="Import a light spectrum">
+<div id="toast" class="toast" hidden></div>

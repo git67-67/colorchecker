@@ -1,0 +1,13 @@
+# local test servers and scratch
+servetest/
+fontpkg/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# raw source data used by tools/ (not redistributed here, see DATA_SOURCES.md)
+data_src/
+raw/
+colorchecker-standalone.html
